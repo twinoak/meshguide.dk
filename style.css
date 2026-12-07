@@ -172,6 +172,26 @@ th { color: var(--muted); font-weight: 600; }
 .map-hint[hidden] {
   display: none;
 }
+/* Shown in the middle of a map whose base tiles could not be fetched (lib/basemap.js). */
+.map-note {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  max-width: calc(100% - 2rem);
+  background: var(--panel);
+  color: var(--accent-2);
+  border: 1px solid var(--border);
+  padding: 0.5rem 1rem;
+  border-radius: 3px;
+  font-size: 0.95rem;
+  text-align: center;
+  pointer-events: none;
+}
+.map-note[hidden] {
+  display: none;
+}
 .mcdk-city-marker {
   background: var(--accent-2);
   border: 2px solid #0a1830;

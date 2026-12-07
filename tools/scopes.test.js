@@ -75,7 +75,7 @@ test("the scope universe is sorted, unique and contains the fixed scopes and eve
   const all = allScopes(ds);
   assert.deepEqual(all, [...new Set(all)].sort());
   for (const s of ["eu", "europe", "dk", "dk5", "dk50", "dk500", "dk5000", "dk-fyn", "dk-kbh"]) assert.ok(all.includes(s), s);
-  assert.equal(all.length, 428);
+  assert.equal(all.length, 429);
 });
 
 test("region def lines are split at the 160-byte limit exactly like the PHP engine did", () => {
@@ -93,7 +93,7 @@ test("region def lines are split at the 160-byte limit exactly like the PHP engi
 
 test("chat registry: city chats first, then postal layers, colliding keys resolved in favour of the city", () => {
   const chats = allChats(cities, postnumreFiles);
-  assert.equal(chats.length, 410);
+  assert.equal(chats.length, 411);
   assert.deepEqual(chats.slice(0, Object.keys(cities).length).map(c => c.key), Object.keys(cities));
   assert.equal(new Set(chats.map(c => c.key)).size, chats.length);
   const dk5000 = chats.find(c => c.key === "dk5000");

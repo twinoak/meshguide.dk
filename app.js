@@ -24,6 +24,7 @@ import { createContactPicker } from "./lib/contacts-ui.js";
 import { $, BRAVE_BLE_FLAG, CANCEL_MESSAGES, createFlow, createLog, escapeHtml, fetchJSON, installCopyButtons, loadDataset, setProgress, showConnectError, showError } from "./lib/flow.js";
 import { BEST_PRACTICE, formatRadio, roleLabel } from "./lib/checks.js";
 import { scopesForPoint } from "./lib/scopes.js";
+import { addBaseMap } from "./lib/basemap.js";
 
 const ui = {
   crumbs: $("crumbs"),
@@ -550,10 +551,7 @@ async function renderDefaults() {
   const datasetPromise = loadDataset();
   const map = L.map(ui.defaultsMap, { center: [56.0, 11.0], zoom: 7, minZoom: 6, maxZoom: 19, worldCopyJump: false }); // maxZoom: see lib/flow.js initMap
   defaultsMapObj = map;
-  L.maplibreGL({
-    style: "https://tiles.openfreemap.org/styles/dark",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bidragydere &copy; <a href="https://openfreemap.org/">OpenFreeMap</a>'
-  }).addTo(map);
+  addBaseMap(map, ui.defaultsMap);
 
   // City markers (chat rooms).
   try {

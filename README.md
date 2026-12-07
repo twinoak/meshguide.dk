@@ -37,6 +37,7 @@ lib/contacts-ui.js  tabellen "vælg repeateren": repeatere i nærheden + kontakt
 lib/flow.js       læs indstillinger → kort/placering → anbefalinger → anvend (uafhængigt af hvordan enheden nås)
 lib/checks.js     reglerne: anbefalingerne og de præcise kommandoer (rene funktioner, testet i tools/)
 lib/scopes.js     scope-motoren: hit-test, nabo-udledning, scope-hierarki, region def-linjer
+lib/basemap.js    OpenFreeMap-baggrundskortet til de to kort + noten når det ikke kan hentes
 lib/title-node.js den lille animation i mesh-baggrunden
 edit.html, edit.js  region-editoren (Leaflet-Geoman)
 regions.json, cities.json, postnumre/   data
@@ -65,13 +66,15 @@ Hierarkiske scopes udledes af nøglen efter lag-konventionen `dk5` → `dk5x` �
 På `dk5x`-laget (det 2-cifrede, fx `dk52`) tilføjes desuden nabo-postnumrenes 2-cifrede prefixer, så laget dækker ens eget postnummer *og* dem der støder op til det. Et postnummer regnes som nabo hvis dets grænse ligger inden for `NEIGHBOR_DIST_M` (2 km) af det klikkede. Et klik på 5220 giver derfor fx `dk5, dk50, dk52, dk53, dk55, dk57, dk58, dk522, dk5220` (her er `dk50` med fordi 5000 reelt grænser op). Naboer udledes fra hele datasættet, så resultatet er deterministisk, også på tværs af landsdele (fx er `dk42` nabo til `dk5800` hen over Storebælt).
 
 - `lib/scopes.js` er scope-motoren og den eneste kilde til reglerne: hit-test, nabo-udledning, scope-hierarki og `region def`-linjer (≤ 160 bytes pr. linje). Rene funktioner uden DOM eller netværk - samme modul bruges af browseren og af build-scriptet. Ændres en regel (`NEIGHBOR_DIST_M`, lag-konventionen, `regionDefLines`), ændres den *her*.
-- `lib/flow.js` (`loadDataset`) henter `regions.json` og alle postnummer-filer (ca. 200 KB komprimeret) og bygger datasættet; ved klik på et kort kaldes `scopesForPoint()`. Kortene er Leaflet + MapLibre GL med OpenFreeMap dark vector-tiles (ingen API-nøgle). maplibre-gl-leaflet tegner MapLibre ét zoomniveau under Leaflet, og vejnavne på småveje ligger fra MapLibre-zoom 14 - derfor er `maxZoom` 19, ikke 14; tiles'ene stopper ved 14, men stilen overzoomer dem fint.
+- `lib/flow.js` (`loadDataset`) henter `regions.json` og alle postnummer-filer (ca. 200 KB komprimeret) og bygger datasættet; ved klik på et kort kaldes `scopesForPoint()`. Kortene er Leaflet + MapLibre GL med OpenFreeMap dark vector-tiles (ingen API-nøgle). maplibre-gl-leaflet tegner MapLibre ét zoomniveau under Leaflet, og vejnavne på småveje ligger fra MapLibre-zoom 14 - derfor er `maxZoom` 19, ikke 14; tiles'ene stopper ved 14, men stilen overzoomer dem fint. Begge kort får baggrundslaget fra `lib/basemap.js`: Brave Shields (og lignende blokeringslister) blokerer `tiles.openfreemap.org/planet` som tredjeparts-request - stilen hentes, TileJSON og tiles gør ikke - og så står markørerne på en sort firkant uden forklaring. MapLibre melder hver fejlet hentning (stil, TileJSON, sprites, glyfer, tiles) som en `error`-hændelse med en `AJAXError`, og på den første vises noten "Kortet kunne ikke indlæses, måske på grund af en adblocker" midt på kortet; kommer der alligevel en tile senere, skjules den igen. Testes i `tools/basemap.test.js`.
 - `edit.js` driver region-editoren på `edit.html` (Leaflet-Geoman).
 - `tools/chats.js` udleder chat-registret (se **API** nedenfor). Bruges kun af build-scriptet.
 
 ## API
 
 API'et er statiske JSON-filer, der genereres af `npm run build` fra de samme datafiler og den samme `lib/scopes.js` som kortet bruger. De ligger under `/api/` på det udgivne site, ikke i repoet.
+
+Bygget lægger også `api/.htaccess` (kilden er [tools/api-htaccess](tools/api-htaccess)), som gør to ting når sitet serveres af Apache, sådan som meshguide.dk bliver: sender `Access-Control-Allow-Origin: *` på alt under `/api/`, så andre sider (fx meshview.dk) kan hente data fra browseren - det gjorde den gamle PHP, statiske filer gør det ikke af sig selv - og holder de gamle adresser i live med rewrites: `/api/scopes?all` → `scopes.json`, `/api/chats?all` (eller uden query) → `chats.json`, `/api/chats?chat=<navn>`, `?id=<navn>` og den korte `?<navn>` → `chats/<navn>.json` (et foranstillet `#`, sendt som `%23`, smides væk). Svarene er de samme som før. `DirectorySlash Off` er nødvendig, fordi `api/chats` også er en mappe, og Apaches omdirigering til `api/chats/` ellers kører før rewrites og taber query-strengen. Hosts der ikke kører Apache (GitHub Pages) ignorerer filen - dér er det kun `.json`-adresserne der virker.
 
 ### Alle scopes
 
@@ -151,7 +154,7 @@ npm start         # serverer repoet på http://localhost:8000 (PORT=3000 npm sta
 Åbn http://localhost:8000 (guiden; `localhost` tæller som sikker kontekst, så Web Serial og Web Bluetooth virker) eller http://localhost:8000/edit.html (editoren). Alt sendes med `Cache-Control: no-cache`, så ændringer i `app.js`, `lib/` eller JSON-filerne slår igennem ved at genindlæse browseren. Der er intet at installere - Node (≥ 20) er det eneste krav:
 
 ```sh
-npm test                    # regressionstest af scope-motoren, chat-registret og konfiguratorens regler/parsere
+npm test                    # regressionstest af scope-motoren, chat-registret, konfiguratorens regler/parsere og kort-noten
 npm run build               # bygger det færdige site i _site/, inkl. det statiske API
 node tools/serve.js _site   # serverer build-output, hvis du vil se /api/ lokalt
 ```

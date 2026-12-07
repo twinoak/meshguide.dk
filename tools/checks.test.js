@@ -28,7 +28,7 @@ const GOOD = {
   guestPassword: "hello",
   pathHashMode: "1",
   loopDetect: "moderate",
-  floodMaxUnscoped: "15",
+  floodMaxUnscoped: "8",
   ownerInfo: "OZ1ABC / 6dBi omni @9m",
   repeat: "on",
   rxGain: "on",
@@ -157,14 +157,14 @@ test("a factory-fresh repeater without a position asks for the map, then gets th
   assert.deepEqual(byId["flood.advert.interval"].commands, ["set flood.advert.interval " + fai]);
   assert.deepEqual(byId["guest.password"].commands, ["set guest.password hello"]);
   assert.deepEqual(byId["loop.detect"].commands, ["set loop.detect moderate"]);
-  assert.deepEqual(byId["flood.max.unscoped"].commands, ["set flood.max.unscoped 15"]);
+  assert.deepEqual(byId["flood.max.unscoped"].commands, ["set flood.max.unscoped 8"]);
   assert.deepEqual(byId["owner.info"].commands, ["set owner.info OZ1ABC / 6dBi omni @9m"]);
   assert.equal(byId.radio.status, "ok");
   // Plan order: position first, radio last; everything selected.
   const plan = planCommands(f, new Set(f.map(x => x.id)));
   assert.equal(plan[0], "set lat 55.325000");
   assert.ok(plan.indexOf("region default dk") < plan.indexOf("region save"));
-  assert.ok(plan.indexOf("set flood.max.unscoped 15") < plan.indexOf("set radio.rxgain on") && plan.indexOf("set radio.rxgain on") < plan.indexOf("set agc.reset.interval 4"), "the receiver settings come after the forwarding rules");
+  assert.ok(plan.indexOf("set flood.max.unscoped 8") < plan.indexOf("set radio.rxgain on") && plan.indexOf("set radio.rxgain on") < plan.indexOf("set agc.reset.interval 4"), "the receiver settings come after the forwarding rules");
   assert.ok(!needsReboot(plan));
   // Deselecting a finding drops its commands.
   const partial = planCommands(f, new Set(["location", "regions"]));
@@ -464,7 +464,7 @@ test("room server: room password untouched, forwarding rules only with repeat on
   // Same room server with repeat on: the forwarding rules apply and flag off/64
   const fwd = evaluate(parseState({ ...room, repeat: "on" }), loc, scopesForPoint(ds, s.lat, s.lon));
   assert.equal(fwd.find(x => x.id === "loop.detect").status, "change");
-  assert.deepEqual(fwd.find(x => x.id === "flood.max.unscoped").commands, ["set flood.max.unscoped 15"]);
+  assert.deepEqual(fwd.find(x => x.id === "flood.max.unscoped").commands, ["set flood.max.unscoped 8"]);
   assert.ok(!fwd.some(x => x.id === "guest.password"));
 });
 

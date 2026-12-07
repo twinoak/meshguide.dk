@@ -1,0 +1,51 @@
+# Apache rules for the static API. tools/build-api.js writes this file to
+# _site/api/.htaccess (it lives in tools/ under a plain name so it is visible
+# in the repo). The host serves the site with Apache, so the two things the
+# old PHP endpoints did beyond serving JSON are kept here:
+#
+# 1. CORS. The PHP sent Access-Control-Allow-Origin: * so pages on other sites
+#    (meshview.dk) can fetch the data from the browser. Static files get no
+#    such header by themselves.
+#
+# 2. The old URLs. The data is now plain files -
+#      api/scopes.json          { "scopes": [...], "count": N }
+#      api/chats.json           { "chats": [...] }
+#      api/chats/<alias>.json   { "chat": {...} }
+#    - and these rewrites keep the old addresses answering with the same
+#    bodies as before:
+#      /api/scopes?all              -> scopes.json
+#      /api/chats?all  (or no query) -> chats.json
+#      /api/chats?chat=<alias>      -> chats/<alias>.json   (also ?id=<alias>)
+#      /api/chats?<alias>           -> chats/<alias>.json   (the bare short form)
+#    <alias> is a chat's key, its handle without "#" or its name, in lower
+#    case, or a postal code with or without "dk" - the file names build-api.js
+#    writes. A leading "#" (sent as %23) is dropped like the PHP did. An alias
+#    the build has no file for gives a plain 404, as the PHP did.
+#    /api/chats is also a directory. Without DirectorySlash Off, mod_dir
+#    answers /api/chats with a redirect to /api/chats/ before the rewrites run,
+#    and that redirect can lose the query string; with it off the rewrites see
+#    the original request. The patterns accept both spellings anyway.
+
+<IfModule mod_headers.c>
+  Header set Access-Control-Allow-Origin "*"
+  Header set Access-Control-Allow-Methods "GET, OPTIONS"
+</IfModule>
+
+<IfModule mod_dir.c>
+  DirectorySlash Off
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # /api/scopes, with or without ?all
+  RewriteRule ^scopes/?$ scopes.json [L,QSD]
+
+  # /api/chats and /api/chats?all
+  RewriteCond %{QUERY_STRING} ^(all)?$
+  RewriteRule ^chats/?$ chats.json [L,QSD]
+
+  # /api/chats?chat=<alias>, ?id=<alias>, or ?<alias>; a leading # arrives as %23 and is dropped
+  RewriteCond %{QUERY_STRING} ^(?:chat=|id=)?(?:%23)?([^&=]+)$ [NC]
+  RewriteRule ^chats/?$ chats/%1.json [L,QSD]
+</IfModule>

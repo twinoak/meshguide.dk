@@ -9,11 +9,13 @@
 //   api/scopes.json          { "scopes": [...], "count": N }   (was /api/scopes?all)
 //   api/chats.json           { "chats": [...] }                (was /api/chats?all)
 //   api/chats/<alias>.json   { "chat": {...} }                 (was /api/chats?chat=<alias>)
+//   api/.htaccess            tools/api-htaccess: CORS header + rewrites that
+//                            keep the old ?all / ?chat= URLs answering on Apache
 //
 // Everything is a pure function of regions.json, cities.json and postnumre/*,
 // so the output is deterministic and can be rebuilt from any checkout.
 
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { allScopes, buildDataset } from "../lib/scopes.js";
 import { allChats, chatAliases } from "./chats.js";
@@ -65,6 +67,8 @@ for (const [alias, chat] of chatAliases(cities, postnumreFiles)) {
   writeJSON(join("api/chats", alias + ".json"), { chat });
   files++;
 }
+
+copyFileSync(join(ROOT, "tools", "api-htaccess"), join(out, "api", ".htaccess"));
 
 console.log(`${out}: ${scopes.length} scopes, ${chats.length} chats, ${files} chat lookup files`);
 if (skipped.length) console.log("skipped aliases (not file-name safe): " + skipped.map(s => JSON.stringify(s)).join(", "));
