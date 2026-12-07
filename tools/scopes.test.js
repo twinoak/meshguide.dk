@@ -74,8 +74,8 @@ test("a point outside every polygon gives empty hits and no CLI", () => {
 test("the scope universe is sorted, unique and contains the fixed scopes and every prefix layer", () => {
   const all = allScopes(ds);
   assert.deepEqual(all, [...new Set(all)].sort());
-  for (const s of ["eu", "europe", "dk", "dk5", "dk50", "dk500", "dk5000", "dk-fyn", "dk-kbh"]) assert.ok(all.includes(s), s);
-  assert.equal(all.length, 429);
+  for (const s of ["eu", "europe", "dk", "dk5", "dk50", "dk500", "dk5000", "dk-fyn", "dk-kbh", "dk-vj", "dk-lemvig"]) assert.ok(all.includes(s), s);
+  assert.equal(all.length, 430);
 });
 
 test("region def lines are split at the 160-byte limit exactly like the PHP engine did", () => {
