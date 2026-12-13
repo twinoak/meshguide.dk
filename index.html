@@ -498,10 +498,10 @@ set radio.fem.rxgain off</code></pre>
     </article>
 
     <article class="setting" id="def-delays">
-      <h3>rxdelay / txdelay / direct.txdelay<a class="social-btn wiki" href="https://wiki.wcmesh.com/assets/files/White%20Paper%201%20-%20Using%20%20rxdelay,%20txdelay%20and%20direct.txdelay%20to%20Minimize%20Collisions%20in%20a%20MeshCore%20Routing-ca0773282b6b84320c49c3d40b1aa8e8.pdf" target="_blank" rel="noopener">White paper</a></h3>
+      <h3>rxdelay / txdelay / direct.txdelay<a class="social-btn wiki" href="https://wiki.wcmesh.com/whitepapers/" target="_blank" rel="noopener">White paper</a></h3>
       <p>Når flere repeatere hører den samme pakke, vil de sende den videre i samme øjeblik og dermed kollidere. MeshCore undgår det ved at holde en tilfældig pause før hver sending: <code>txdelay</code> for flood-trafik, <code>direct.txdelay</code> for direkte beskeder, og <code>rxdelay</code> for hvor længe behandling af nyankomne pakker udskydes, dette afhænger også af den indkomne pakkes signalstyrke. Kombination af disse 3 værdier er med til at minimere sandsynlighed for pakke kollisioner.</p>
 
-      <p>Der har været forsket i hvordan disse værdier bør sættes(se evt. <a href="https://wiki.wcmesh.com/assets/files/White%20Paper%201%20-%20Using%20%20rxdelay,%20txdelay%20and%20direct.txdelay%20to%20Minimize%20Collisions%20in%20a%20MeshCore%20Routing-ca0773282b6b84320c49c3d40b1aa8e8.pdf" target="_blank" rel="noopener">white paper 1 fra WC Mesh</a>) og det viser sig at antallet af umiddelbare naboer bør styre disse tre tal.</p>
+      <p>Der har været forsket i hvordan disse værdier bør sættes(se evt. <a href="https://wiki.wcmesh.com/whitepapers/" target="_blank" rel="noopener">white paper 1 fra WC Mesh</a>) og det viser sig at antallet af umiddelbare naboer med en SNR over 0dB bør styre disse tre tal.</p>
 
       <p>Følgende tabel viser anbefalede værdier for forskellige netværkstæthed og antal naboer:</p>
       <table>
