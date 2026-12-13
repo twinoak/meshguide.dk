@@ -93,7 +93,7 @@ test("region def lines are split at the 160-byte limit exactly like the PHP engi
 
 test("chat registry: city chats first, then postal layers, colliding keys resolved in favour of the city", () => {
   const chats = allChats(cities, postnumreFiles);
-  assert.equal(chats.length, 411);
+  assert.equal(chats.length, 412);
   assert.deepEqual(chats.slice(0, Object.keys(cities).length).map(c => c.key), Object.keys(cities));
   assert.equal(new Set(chats.map(c => c.key)).size, chats.length);
   const dk5000 = chats.find(c => c.key === "dk5000");
