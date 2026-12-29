@@ -18,10 +18,10 @@
 // recommend -> apply part. This file is the guide around them.
 
 import { MeshCoreSerial, serialSupported } from "./lib/serial.js";
-import { MeshCoreBle, bluetoothSupported } from "./lib/ble.js";
+import { BRAVE_BLE_FLAG, MeshCoreBle, bluetoothSetup, bluetoothSupported } from "./lib/ble.js";
 import { RemoteCli } from "./lib/remote-cli.js";
 import { createContactPicker } from "./lib/contacts-ui.js";
-import { $, BRAVE_BLE_FLAG, CANCEL_MESSAGES, createFlow, createLog, escapeHtml, fetchJSON, installCopyButtons, loadDataset, setProgress, showConnectError, showError } from "./lib/flow.js";
+import { $, CANCEL_MESSAGES, createFlow, createLog, escapeHtml, fetchJSON, installCopyButtons, loadDataset, setProgress, showConnectError, showError } from "./lib/flow.js";
 import { BEST_PRACTICE, formatRadio, roleLabel } from "./lib/checks.js";
 import { scopesForPoint } from "./lib/scopes.js";
 import { addBaseMap } from "./lib/basemap.js";
@@ -183,6 +183,44 @@ function hideFlow() {
   ui.logSection.hidden = true;
 }
 
+// --- Bluetooth: what the browser and the system need before it works -----------------
+
+const BLE = bluetoothSetup();
+const PIN_TEXT = "PIN'en vises på skærmen hvis enheden har en, ellers er den 123456 eller den PIN du har sat i appen";
+
+const copyHtml = text => "<code>" + escapeHtml(text) + "</code><button type=\"button\" class=\"am-copy\" data-copy=\"" + escapeHtml(text) + "\">Kopiér</button>";
+
+// The checklist line about the browser.
+function bleBrowserCheck() {
+  if (!BLE.linux) return "<strong>Chrome eller Edge</strong> på en computer. Brave virker også, men har Web Bluetooth slået fra: indsæt " + copyHtml(BRAVE_BLE_FLAG) + " i adresselinjen, vælg Enabled og genstart browseren.";
+  if (!BLE.chromium) return "<strong>Chrome, Edge, Brave eller Chromium</strong> - Firefox har ikke Web Bluetooth. På Linux er det slået fra i alle browsere; åbn siden i en af dem, så viser den hvordan det slås til.";
+  if (!BLE.flags.length) return "<strong>Web Bluetooth er slået til</strong> i din browser.";
+  const both = BLE.flags.length > 1;
+  return "<strong>Slå Web Bluetooth til i browseren.</strong> " + (both ? "Brave på Linux har to indstillinger, og begge skal stå på Enabled. Indsæt dem én ad gangen i adresselinjen, vælg Enabled, og genstart browseren til sidst:" : (BLE.brave ? "Er det ikke allerede gjort, så indsæt adressen" : "På Linux er det slået fra. Indsæt adressen") + " i adresselinjen, vælg Enabled, og genstart browseren:")
+    + "<ul class=\"v2-flags\">" + BLE.flags.map(f => "<li>" + copyHtml(f) + "</li>").join("") + "</ul>";
+}
+
+// Linux only: the pairing has to be done in the system (see bluetoothSetup in lib/ble.js).
+const BLE_PAIR_CHECK = "<strong>Par companionen i Linux først.</strong> På Linux kan browseren ikke selv spørge om PIN. Det skal kun gøres én gang pr. computer:"
+  + "<ol>"
+  + "<li>Kør " + copyHtml("bluetoothctl") + " i en terminal.</li>"
+  + "<li>Skriv <code>scan le</code> og vent 10-15 sekunder. Der ruller mange linjer forbi fra andre enheder - dem kan du se bort fra.</li>"
+  + "<li>Skriv <code>devices</code> og find adressen ud for <code>MeshCore-…</code> (den ligner <code>AA:BB:CC:DD:EE:FF</code>).</li>"
+  + "<li>Skriv <code>pair</code> og adressen, og indtast PIN'en når den spørger. " + PIN_TEXT + ".</li>"
+  + "<li>Når der står <code>Pairing successful</code>: skriv <code>scan off</code> og <code>exit</code>, og klik Tilslut herunder.</li>"
+  + "</ol>"
+  + "<details><summary>Hvis det driller</summary><ul>"
+  + "<li><code>org.bluez.Error.AlreadyExists</code>: Linux har gemt en parring uden PIN, typisk fordi du har prøvet at forbinde før. Skriv <code>remove</code> og adressen, vent til enheden dukker op igen i scanningen, og skriv straks <code>pair</code> og adressen.</li>"
+  + "<li><code>not available</code>: Linux har glemt enheden igen. Lad <code>scan le</code> køre imens, og skriv <code>pair</code> og adressen lige når den dukker op.</li>"
+  + "<li><code>MeshCore-…</code> er ikke på listen: den er nok optaget af en anden forbindelse. Slå Bluetooth fra på telefonen, genstart enheden og scan igen.</li>"
+  + "</ul></details>";
+
+function bleNoSupportText() {
+  if (!BLE.linux) return "Din browser har ikke Web Bluetooth. Brug Chrome eller Edge på en computer (i Brave: slå det til under " + BRAVE_BLE_FLAG + ").";
+  if (!BLE.chromium) return "Din browser har ikke Web Bluetooth. Brug Chrome, Edge, Brave eller Chromium.";
+  return "Web Bluetooth er slået fra i din browser. Slå det til som vist ovenfor" + (BLE.brave ? " - begge indstillinger -" : "") + " og genstart browseren.";
+}
+
 // --- Direct: the device itself is on the other end of the link ----------------------
 
 const DIRECT_TEXT = {
@@ -197,11 +235,14 @@ const DIRECT_TEXT = {
   },
   "companion/ble": {
     title: "Forbind companionen via Bluetooth",
-    intro: "Klik Tilslut og vælg companionen (MeshCore-…) i browserens liste. Computeren spørger om enhedens PIN - den vises på skærmen hvis enheden har en, ellers 123456 eller den PIN du har sat i appen.",
+    intro: BLE.linux
+      ? "Klik Tilslut og vælg companionen (MeshCore-…) i browserens liste. På Linux skal den være parret i systemet først - se hvordan herunder."
+      : "Klik Tilslut og vælg companionen (MeshCore-…) i browserens liste. Computeren spørger om enhedens PIN. " + PIN_TEXT + ".",
     check: [
       "<strong>Firmware er flashet</strong> - <code>companion_radio_ble</code> fra <a href=\"https://flasher.meshcore.io/\" target=\"_blank\" rel=\"noopener\">flasher.meshcore.io</a>, og enheden er tændt.",
       "<strong>Luk appen på telefonen</strong> - en companion har kun én Bluetooth-forbindelse ad gangen.",
-      "<strong>Chrome eller Edge</strong> på en computer. Brave virker også, men har Web Bluetooth slået fra: indsæt <code>" + BRAVE_BLE_FLAG + "</code><button type=\"button\" class=\"am-copy\" data-copy=\"" + BRAVE_BLE_FLAG + "\">Kopiér</button> i adresselinjen, vælg Enabled og genstart browseren."
+      bleBrowserCheck(),
+      ...(BLE.linux ? [BLE_PAIR_CHECK] : [])
     ]
   },
   "repeater/usb": {
@@ -228,7 +269,7 @@ function renderDirect(route) {
   const supported = route.transport === "ble" ? bluetoothSupported() : serialSupported();
   ui.btnConnect.disabled = !supported;
   showError(ui.noSupport, supported ? "" : (route.transport === "ble"
-    ? "Din browser har ikke Web Bluetooth. Brug Chrome eller Edge på en computer (i Brave: slå det til under " + BRAVE_BLE_FLAG + ")."
+    ? bleNoSupportText()
     : "Din browser har ikke Web Serial. Brug Chrome, Edge eller Brave på en computer."));
   ui.connectHint.textContent = "";
   flow.setMode("direct");
@@ -308,7 +349,7 @@ function dispatchDirect() {
   ui.kindNotice.hidden = true;
   ui.btnReread.hidden = false;
   if (!id || id.kind === "error") {
-    flow.showUnknown("Kunne ikke tale med enheden" + (id && id.error ? " (" + id.error + ")" : "") + ". Er kablet stadig i? Prøv Genlæs enheden, eller Afbryd og tilslut igen.");
+    flow.showUnknown("Kunne ikke tale med enheden" + (id && id.error ? " (" + id.error + ")" : "") + ". " + (route.transport === "ble" ? "Er den stadig tændt og inden for rækkevidde?" : "Er kablet stadig i?") + " Prøv Genlæs enheden, eller Afbryd og tilslut igen.");
     return;
   }
   if (id.kind === "unknown") {
@@ -370,17 +411,17 @@ const REMOTE_CHECK = [
 
 function renderRemote(route) {
   ui.remoteIntro.textContent = route.transport === "ble"
-    ? "Klik Tilslut og vælg companionen (MeshCore-…) i browserens liste; computeren spørger om dens PIN. Luk appen på telefonen først - companionen har kun én Bluetooth-forbindelse ad gangen."
+    ? "Klik Tilslut og vælg companionen (MeshCore-…) i browserens liste; " + (BLE.linux ? "på Linux skal den være parret i systemet først." : "computeren spørger om dens PIN.") + " Luk appen på telefonen først - companionen har kun én Bluetooth-forbindelse ad gangen."
     : "Sæt companionen i computeren med et USB-kabel med data, og klik Tilslut. Luk flasheren, den serielle monitor og lignende først - kun ét program ad gangen kan holde porten.";
   const check = [...REMOTE_CHECK];
-  if (route.transport === "ble") check.unshift("<strong>Chrome eller Edge.</strong> Brave har Web Bluetooth slået fra: indsæt <code>" + BRAVE_BLE_FLAG + "</code><button type=\"button\" class=\"am-copy\" data-copy=\"" + BRAVE_BLE_FLAG + "\">Kopiér</button> i adresselinjen, vælg Enabled og genstart browseren.");
+  if (route.transport === "ble") check.unshift(bleBrowserCheck(), ...(BLE.linux ? [BLE_PAIR_CHECK] : []));
   ui.remoteCheck.innerHTML = check.map(c => "<li>" + c + "</li>").join("");
   ui.btnRemoteConnect.textContent = "Tilslut via " + TRANSPORT_LABEL[route.transport];
   showError(ui.remoteConnectError, "");
   const supported = route.transport === "ble" ? bluetoothSupported() : serialSupported();
   ui.btnRemoteConnect.disabled = !supported;
   showError(ui.remoteNoSupport, supported ? "" : (route.transport === "ble"
-    ? "Din browser har ikke Web Bluetooth. Brug Chrome eller Edge på en computer (i Brave: slå det til under " + BRAVE_BLE_FLAG + ")."
+    ? bleNoSupportText()
     : "Din browser har ikke Web Serial. Brug Chrome, Edge eller Brave på en computer."));
   flow.setMode("remote");
   flow.setLink(null);

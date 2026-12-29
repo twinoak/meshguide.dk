@@ -92,6 +92,12 @@ details summary { cursor: pointer; color: var(--muted); }
 .v2-check li { position: relative; padding: .3rem 0 .3rem 1.6rem; }
 .v2-check li::before { content: ""; position: absolute; left: .2rem; top: .75rem; width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(88, 166, 255, .18); }
 .v2-check li strong { color: #fff; }
+/* Steps and addresses inside a checklist line (Bluetooth on Linux) */
+.v2-check ol, .v2-check li ul { margin: .4rem 0 .2rem; padding-left: 1.4rem; }
+.v2-check li ul.v2-flags { padding-left: 0; list-style: none; }
+.v2-check li li { padding: .15rem 0; }
+.v2-check li li::before { content: none; }
+.v2-check summary { cursor: pointer; color: var(--accent); }
 
 /* Once connected, the introduction and checklist fold away */
 section.connected #directIntro, section.connected #directCheck, section.connected #remoteIntro, section.connected #remoteCheck, section.connected .v2-back { display: none; }
